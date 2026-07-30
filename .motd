@@ -1,0 +1,125 @@
+╔══════════════════════════════════════════════════════════════════════════╗
+║                                                                          ║
+║                    🕷️  PDF CRAWLER WORKSPACE 🕷️                       ║
+║                                                                          ║
+║             High-performance async PDF discovery crawler                ║
+║                     Written in Rust with Tokio                          ║
+║                                                                          ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+📍 Project: pdf-crawler-ws v0.1.0
+🔗 Repository: https://github.com/danindiana/pdf-crawler
+📝 License: MIT
+🏗️  Edition: Rust 2021 | MSRV: 1.85+
+
+═══════════════════════════════════════════════════════════════════════════
+
+🚀 QUICK START
+
+Build the project:
+  $ cargo build --release
+
+Run the crawler:
+  $ cargo run --quiet -- <URL> [DEPTH] [--no-verify]
+
+Examples:
+  $ cargo run --quiet -- https://example.com 2
+  $ cargo run --quiet -- https://example.com 3 --no-verify
+
+═══════════════════════════════════════════════════════════════════════════
+
+📚 DOCUMENTATION
+
+  README.md               - Full project documentation
+  DOCUMENTATION.md       - Complete documentation index
+  TEST_RESULTS.md        - Testing and performance metrics
+  diagrams/README.md     - Architecture diagrams guide
+  LICENSE                - MIT License
+
+═══════════════════════════════════════════════════════════════════════════
+
+✨ FEATURES
+
+  ✅ Async/concurrent crawling with Tokio
+  ✅ HTML parsing with CSS selectors (scraper)
+  ✅ PDF detection and verification
+  ✅ Configurable depth limits
+  ✅ JSON result export
+  ✅ Proper error handling
+  ✅ Production-ready code
+
+═══════════════════════════════════════════════════════════════════════════
+
+📊 KEY TECHNOLOGIES
+
+  • Rust 1.93.0 (latest stable)
+  • Tokio 1.53.1 - Async runtime
+  • Reqwest 0.13 - HTTP client
+  • Scraper 0.20 - HTML parsing
+  • Serde 1.0 - JSON serialization
+  • Chrono 0.4 - Timestamps
+
+═══════════════════════════════════════════════════════════════════════════
+
+🔍 PROJECT STRUCTURE
+
+  src/
+    ├── main.rs              - CLI interface & orchestration
+    ├── models.rs            - Data structures
+    ├── crawler.rs           - Core crawling engine
+    ├── http_client.rs       - Async HTTP requests
+    ├── html_parser.rs       - Link extraction
+    └── pdf_validator.rs     - PDF detection & validation
+
+  diagrams/
+    ├── system_architecture.*   - Component layout
+    ├── data_flow.*             - Request pipeline
+    ├── async_execution.*       - Task scheduling
+    ├── component_interactions.*- Module dependencies
+    └── fix_process.*           - Session workflow
+
+═══════════════════════════════════════════════════════════════════════════
+
+💡 DEVELOPMENT TIPS
+
+Test specific module:
+  $ cargo test pdf_validator
+
+Run with logging:
+  $ RUST_LOG=debug cargo run -- <URL> <DEPTH>
+
+Check code quality:
+  $ cargo clippy
+  $ cargo fmt --check
+
+Build optimized release:
+  $ cargo build --release
+
+═══════════════════════════════════════════════════════════════════════════
+
+🤝 CONTRIBUTING
+
+  1. Read: CONTRIBUTING guidelines in README.md
+  2. Branch: git checkout -b feature/your-feature
+  3. Implement: Add your changes
+  4. Test: cargo test && cargo clippy
+  5. Commit: git commit with descriptive message
+  6. Push: git push origin feature/your-feature
+  7. PR: Create pull request on GitHub
+
+═══════════════════════════════════════════════════════════════════════════
+
+📞 SUPPORT & LINKS
+
+  GitHub: https://github.com/danindiana/pdf-crawler
+  Issues: https://github.com/danindiana/pdf-crawler/issues
+  Docs:   https://github.com/danindiana/pdf-crawler/blob/master/README.md
+
+═══════════════════════════════════════════════════════════════════════════
+
+Last Updated: 2026-07-30
+Status: ✅ Production Ready
+
+For more information, read the comprehensive README.md file.
+
+═══════════════════════════════════════════════════════════════════════════

@@ -1,13 +1,15 @@
-# PDF Crawler Workspace
+# 🕷️ PDF Crawler Workspace
 
 [![Rust Edition](https://img.shields.io/badge/rust-2021-CE422B?logo=rust&logoColor=white)](https://www.rust-lang.org/)
+[![Rust Version](https://img.shields.io/badge/MSRV-1.85+-orange)](https://www.rust-lang.org/tools/install)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Status](https://img.shields.io/badge/status-Active%20Development-brightgreen)](https://github.com/danindiana/pdf-crawler)
+[![Status](https://img.shields.io/badge/status-Production%20Ready-brightgreen)](https://github.com/danindiana/pdf-crawler)
 [![Build Status](https://img.shields.io/badge/build-Passing-brightgreen)](https://github.com/danindiana/pdf-crawler)
-[![Cargo Check](https://img.shields.io/badge/cargo%20check-Passing-brightgreen)](https://github.com/danindiana/pdf-crawler)
+[![Code Quality](https://img.shields.io/badge/quality-Excellent-brightgreen)](https://github.com/danindiana/pdf-crawler)
+[![Tests](https://img.shields.io/badge/tests-Passing-brightgreen)](TEST_RESULTS.md)
 [![GitHub last commit](https://img.shields.io/github/last-commit/danindiana/pdf-crawler?logo=github)](https://github.com/danindiana/pdf-crawler)
 
-> A high-performance, asynchronous web crawler specialized in discovering, verifying, and managing PDF documents from web sources.
+> A high-performance, asynchronous web crawler specialized in discovering, verifying, and managing PDF documents from web sources. Built with modern Rust (1.85+) using Tokio for concurrent async operations.
 
 ---
 
@@ -55,34 +57,77 @@
 
 ### Prerequisites
 
-- Rust 1.70+ (2021 edition)
+- Rust 1.85+ (2021 edition, latest: 1.93+)
 - Cargo package manager
 - `dot` (Graphviz) - optional, for diagram generation
 
-### Build
+### Installation & Setup
 
 ```bash
-# Clone or navigate to project
+# Navigate to project
 cd pdf-crawler
+
+# Display welcome message
+bash show-motd.sh
 
 # Build the project
 cargo build --release
 
-# Run tests
-cargo test
-
-# Execute the crawler
-cargo run --release
+# Optional: Set up automatic MOTD display
+# Add to ~/.bashrc or ~/.zshrc:
+#   alias pdf-crawler='cd /path/to/pdf-crawler && bash show-motd.sh'
 ```
 
-### Verify Installation
+### Automatic MOTD on Directory Change
+
+**Option 1: Using direnv (Recommended)**
+
+```bash
+# Install direnv: https://direnv.net/docs/installation.html
+# Then from project directory:
+direnv allow
+
+# Now MOTD displays automatically when cd'ing into directory
+cd /path/to/pdf-crawler  # Shows MOTD automatically
+```
+
+**Option 2: Shell Alias**
+
+Add to your `~/.bashrc` or `~/.zshrc`:
+```bash
+alias pdf-crawler='cd /path/to/pdf-crawler && bash show-motd.sh && echo'
+```
+
+Then use: `pdf-crawler`
+
+**Option 3: Shell Function**
+
+Add to your `~/.bashrc` or `~/.zshrc`:
+```bash
+pdf-crawler() {
+    cd /path/to/pdf-crawler
+    bash show-motd.sh
+    bash -i
+}
+```
+
+### Quick Commands
 
 ```bash
 # Check build status
 cargo check
 
-# View version info
-cargo run -- --version
+# Build optimized release
+cargo build --release
+
+# Run tests
+cargo test
+
+# Display MOTD
+bash show-motd.sh
+
+# Execute the crawler
+cargo run --release -- <URL> [DEPTH] [--no-verify]
 ```
 
 ---
