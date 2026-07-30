@@ -1,0 +1,28 @@
+# Rust
+/target/
+Cargo.lock
+**/*.rs.bk
+*.pdb
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Temporary files
+*.tmp
+*.log
+*.bak
+
+# Project-specific
+pdfs.json.tmp
+*.pdf
+download/
+results/
+
+# Build artifacts
+*.rlib
+*.rmeta
