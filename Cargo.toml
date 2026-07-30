@@ -2,10 +2,20 @@
 name = "pdf-crawler-ws"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.85"
 
 [dependencies]
-reqwest = { version = "0.11", features = ["stream"] }
-tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.13", features = ["stream", "json"] }
+tokio = { version = "1.53", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 log = "0.4"
 env_logger = "0.11"
+futures = "0.3"
+anyhow = "1.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
