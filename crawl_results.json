@@ -1,0 +1,14 @@
+{
+  "metadata": {
+    "start_url": "https://example.com",
+    "max_depth": 1,
+    "total_pages_crawled": 1,
+    "total_pdfs_found": 0,
+    "verified_pdfs": 0,
+    "failed_verifications": 0,
+    "crawl_timestamp": "2026-07-30T21:43:10.607032590+00:00",
+    "status": "completed",
+    "verification_enabled": true
+  },
+  "pdfs": []
+}

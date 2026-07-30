@@ -13,6 +13,11 @@ log = "0.4"
 env_logger = "0.11"
 futures = "0.3"
 anyhow = "1.0"
+scraper = "0.20"
+url = "2.5"
+regex = "1.13"
+chrono = { version = "0.4", features = ["serde"] }
+urlencoding = "2.1"
 
 [profile.release]
 opt-level = 3
