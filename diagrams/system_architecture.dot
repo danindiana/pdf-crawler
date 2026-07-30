@@ -1,0 +1,133 @@
+digraph SystemArchitecture {
+    // Dark background with neon colors
+    bgcolor="#0a0e27"
+    color="#00ff00"
+
+    // Node and edge defaults
+    node [shape=box, style="rounded,filled", fontname="Courier", fontsize=11,
+          fontcolor="#ffffff", fillcolor="#1a1f3a", color="#00ff9f", penwidth=2]
+    edge [color="#00ff00", fontcolor="#00ff00", penwidth=2]
+
+    // Title
+    label="PDF Crawler System Architecture\nAsync Concurrent Crawling Pipeline"
+    labelloc="t"
+    fontsize=16
+    fontcolor="#00ffff"
+
+    // Input Layer
+    subgraph cluster_input {
+        label="Input Layer"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        URL [label="URL Input\n(Start URL)", fillcolor="#1a2540", color="#ff00ff"]
+        CONFIG [label="Configuration\n(Depth, Filters)", fillcolor="#1a2540", color="#ff00ff"]
+        LOGGING [label="Logging Config\n(RUST_LOG)", fillcolor="#1a2540", color="#ff00ff"]
+    }
+
+    // Orchestration Layer
+    subgraph cluster_orchestration {
+        label="Orchestration Layer"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        ORCHESTRATOR [label="Crawler Orchestrator\n(Main Entry Point)", fillcolor="#1a3030", color="#00ffff"]
+        TASK_MANAGER [label="Task Manager\n(Tokio Runtime)", fillcolor="#1a3030", color="#00ffff"]
+    }
+
+    // Processing Layer
+    subgraph cluster_processing {
+        label="Processing Layer"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        HTTP_CLIENT [label="HTTP Client\n(Reqwest)\n• Async requests\n• Connection pooling", fillcolor="#2a1a1a", color="#ff0066"]
+        HTML_PARSER [label="HTML Parser\n(Scraper)\n• Link extraction\n• URL validation", fillcolor="#2a1a1a", color="#ff0066"]
+        PDF_VALIDATOR [label="PDF Validator\n• Format checking\n• Header parsing", fillcolor="#2a1a1a", color="#ff0066"]
+    }
+
+    // Data Structures
+    subgraph cluster_data {
+        label="Data Layer"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        QUEUE [label="URL Queue\n(VecDeque)", fillcolor="#1a2a1a", color="#00ff66"]
+        VISITED [label="Visited Set\n(HashSet)", fillcolor="#1a2a1a", color="#00ff66"]
+        RESULTS [label="Result Buffer\n(Vec<PDFInfo>)", fillcolor="#1a2a1a", color="#00ff66"]
+    }
+
+    // Output Layer
+    subgraph cluster_output {
+        label="Output Layer"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        JSON_ENCODER [label="JSON Encoder\n(Serde)", fillcolor="#2a1a2a", color="#ff00ff"]
+        FILE_WRITER [label="File Writer\n(fs::write)", fillcolor="#2a1a2a", color="#ff00ff"]
+    }
+
+    // External Services
+    subgraph cluster_external {
+        label="External Services"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        WEBSERVER [label="Web Servers\n(HTTP/HTTPS)", fillcolor="#1a1a2a", color="#00ffff"]
+        FILESYSTEM [label="File System\n(JSON Output)", fillcolor="#1a1a2a", color="#00ffff"]
+    }
+
+    // Connections
+    URL -> ORCHESTRATOR [label="seed URLs"]
+    CONFIG -> ORCHESTRATOR [label="settings"]
+    LOGGING -> ORCHESTRATOR [label="log level"]
+
+    ORCHESTRATOR -> TASK_MANAGER [label="spawn tasks"]
+
+    TASK_MANAGER -> HTTP_CLIENT [label="async fetch"]
+    TASK_MANAGER -> HTML_PARSER [label="parse links"]
+    TASK_MANAGER -> PDF_VALIDATOR [label="validate PDFs"]
+
+    HTTP_CLIENT -> WEBSERVER [label="HTTP GET"]
+    WEBSERVER -> HTTP_CLIENT [label="response"]
+
+    HTTP_CLIENT -> QUEUE [label="enqueue URLs"]
+    HTML_PARSER -> QUEUE [label="new URLs"]
+
+    HTTP_CLIENT -> VISITED [label="mark visited"]
+    HTML_PARSER -> VISITED [label="check visited"]
+
+    PDF_VALIDATOR -> RESULTS [label="store PDFs"]
+    HTML_PARSER -> PDF_VALIDATOR [label="PDF URLs"]
+
+    RESULTS -> JSON_ENCODER [label="serialize"]
+    JSON_ENCODER -> FILE_WRITER [label="formatted JSON"]
+    FILE_WRITER -> FILESYSTEM [label="write file"]
+
+    // Legend
+    subgraph cluster_legend {
+        label="Color Legend"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        L1 [label="Input/Config", fillcolor="#1a2540", color="#ff00ff"]
+        L2 [label="Orchestration", fillcolor="#1a3030", color="#00ffff"]
+        L3 [label="Processing", fillcolor="#2a1a1a", color="#ff0066"]
+        L4 [label="Data Structures", fillcolor="#1a2a1a", color="#00ff66"]
+        L5 [label="Output", fillcolor="#2a1a2a", color="#ff00ff"]
+    }
+}

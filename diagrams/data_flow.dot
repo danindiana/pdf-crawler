@@ -1,0 +1,90 @@
+digraph DataFlow {
+    bgcolor="#0a0e27"
+    color="#00ff00"
+
+    node [shape=ellipse, style="filled", fontname="Courier", fontsize=10,
+          fontcolor="#ffffff", fillcolor="#1a1f3a", color="#00ff9f", penwidth=2]
+    edge [color="#ff00ff", fontcolor="#00ffff", penwidth=2, arrowsize=1.5]
+
+    label="PDF Crawler Data Flow Pipeline"
+    labelloc="t"
+    fontsize=14
+    fontcolor="#00ffff"
+
+    // Data sources
+    START [label="Start URL\n(Input)", fillcolor="#2a1a3a", color="#ff00ff"]
+
+    // Main flow
+    FETCH [label="HTTP Fetch\n(Async)", fillcolor="#1a2a2a", color="#00ffff"]
+    PARSE_HTML [label="Parse HTML\n(DOM Tree)", fillcolor="#1a2a2a", color="#00ffff"]
+    EXTRACT_LINKS [label="Extract Links\n(CSS Selectors)", fillcolor="#1a2a2a", color="#00ffff"]
+    FILTER_PDF [label="Filter PDFs\n(.pdf pattern)", fillcolor="#2a2a1a", color="#ffff00"]
+
+    // Branching paths
+    VALIDATE [label="Validate PDF\n(HEAD request)", fillcolor="#2a1a1a", color="#ff0066"]
+    EXTRACT_META [label="Extract Metadata\n(size, type)", fillcolor="#2a1a1a", color="#ff0066"]
+
+    // Data accumulation
+    COLLECT [label="Collect Results\n(Dedup)", fillcolor="#1a2a1a", color="#00ff66"]
+    SERIALIZE [label="Serialize to JSON\n(Serde)", fillcolor="#2a1a2a", color="#ff00ff"]
+
+    // Output
+    OUTPUT [label="Write Output\n(File)", fillcolor="#2a1a3a", color="#ff00ff"]
+
+    // Decision nodes
+    NEW_URL [label="New URL?", shape=diamond, fillcolor="#1a2540", color="#00ffff"]
+    PDF_VALID [label="Valid PDF?", shape=diamond, fillcolor="#1a2540", color="#00ffff"]
+    DEPTH_OK [label="Depth OK?", shape=diamond, fillcolor="#1a2540", color="#00ffff"]
+
+    // Data stores
+    VISITED [label="Visited Set", shape=note, fillcolor="#1a2a1a", color="#00ff66"]
+    QUEUE [label="URL Queue", shape=note, fillcolor="#1a2a1a", color="#00ff66"]
+    PDF_RESULTS [label="PDF Results", shape=note, fillcolor="#1a2a1a", color="#00ff66"]
+
+    // Main data path
+    START -> FETCH [label="queue"]
+    FETCH -> PARSE_HTML [label="response body"]
+    PARSE_HTML -> EXTRACT_LINKS [label="parsed HTML"]
+    EXTRACT_LINKS -> FILTER_PDF [label="all links"]
+
+    // PDF detection path
+    FILTER_PDF -> NEW_URL [label="potential PDFs"]
+    NEW_URL -> PDF_VALID [label="yes"]
+    NEW_URL -> EXTRACT_LINKS [label="no (not PDF)"]
+
+    // Validation path
+    PDF_VALID -> VALIDATE [label="yes"]
+    PDF_VALID -> EXTRACT_LINKS [label="no"]
+
+    VALIDATE -> EXTRACT_META [label="valid"]
+    EXTRACT_META -> COLLECT [label="metadata"]
+
+    // Result handling
+    COLLECT -> PDF_RESULTS [label="store"]
+    PDF_RESULTS -> SERIALIZE [label="batch"]
+    SERIALIZE -> OUTPUT [label="JSON string"]
+
+    // Loop back
+    EXTRACT_LINKS -> DEPTH_OK [label="new URLs"]
+    DEPTH_OK -> QUEUE [label="depth < max"]
+    QUEUE -> VISITED [label="mark visited"]
+    VISITED -> FETCH [label="next URL"]
+
+    // Error/skip paths
+    PDF_VALID -> PARSE_HTML [label="skip"]
+    FETCH -> PARSE_HTML [label="retry on error"]
+
+    // Legend
+    subgraph cluster_legend {
+        label="Data Types"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        LHTTP [label="HTTP Response", shape=ellipse, fillcolor="#1a2a2a", color="#00ffff"]
+        LDOM [label="DOM/HTML", shape=ellipse, fillcolor="#1a2a2a", color="#00ffff"]
+        LPDF [label="PDF Metadata", shape=ellipse, fillcolor="#2a1a1a", color="#ff0066"]
+        LJSON [label="JSON Output", shape=ellipse, fillcolor="#2a1a2a", color="#ff00ff"]
+    }
+}

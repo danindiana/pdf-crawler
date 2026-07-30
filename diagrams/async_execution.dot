@@ -1,0 +1,134 @@
+digraph AsyncExecution {
+    bgcolor="#0a0e27"
+    color="#00ff00"
+
+    node [shape=box, style="filled,rounded", fontname="Courier", fontsize=10,
+          fontcolor="#ffffff", fillcolor="#1a1f3a", color="#00ff9f", penwidth=2]
+    edge [color="#00ff00", fontcolor="#00ffff", penwidth=2]
+
+    label="Async/Await Execution Model\nTokio Task Scheduling"
+    labelloc="t"
+    fontsize=14
+    fontcolor="#00ffff"
+
+    // Time axis (horizontal)
+    subgraph cluster_timeline {
+        label="Execution Timeline (T1 → T4)"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        // T1 - Initial spawn
+        subgraph cluster_t1 {
+            label="T1: Task Spawn"
+            fontcolor="#00ffff"
+            color="#ff00ff"
+            style=filled
+            fillcolor="#1a1a2a"
+
+            T1A [label="Task 1\nHTTP::fetch(url1)\n[Ready]", fillcolor="#2a1a1a", color="#ff0066"]
+            T1B [label="Task 2\nHTTP::fetch(url2)\n[Ready]", fillcolor="#2a1a1a", color="#ff0066"]
+            T1C [label="Task 3\nHTML::parse(resp)\n[Ready]", fillcolor="#2a1a1a", color="#ff0066"]
+        }
+
+        // T2 - Await points
+        subgraph cluster_t2 {
+            label="T2: Await Network I/O"
+            fontcolor="#00ffff"
+            color="#ff00ff"
+            style=filled
+            fillcolor="#1a1a2a"
+
+            T2A [label="Task 1\n[Waiting on network]\nContext switch", fillcolor="#1a2a1a", color="#00ff66"]
+            T2B [label="Task 2\n[Waiting on network]\nContext switch", fillcolor="#1a2a1a", color="#00ff66"]
+            T2C [label="Task 3\nHTML::parse\n[Running on CPU]", fillcolor="#2a2a1a", color="#ffff00"]
+        }
+
+        // T3 - Mixed execution
+        subgraph cluster_t3 {
+            label="T3: Response Received"
+            fontcolor="#00ffff"
+            color="#ff00ff"
+            style=filled
+            fillcolor="#1a1a2a"
+
+            T3A [label="Task 1\nvalidate_pdf(data)\n[Running]", fillcolor="#2a2a1a", color="#ffff00"]
+            T3B [label="Task 2\n[Waiting on network]\nStill blocked", fillcolor="#1a2a1a", color="#00ff66"]
+            T3C [label="Task 3\nHTML::extract\n[Running on CPU]", fillcolor="#2a2a1a", color="#ffff00"]
+        }
+
+        // T4 - Completion
+        subgraph cluster_t4 {
+            label="T4: Finalizing"
+            fontcolor="#00ffff"
+            color="#ff00ff"
+            style=filled
+            fillcolor="#1a1a2a"
+
+            T4A [label="Task 1\n✓ Complete\nStore result", fillcolor="#1a2a1a", color="#00ff66"]
+            T4B [label="Task 2\nJSON::encode\n[Running]", fillcolor="#2a2a1a", color="#ffff00"]
+            T4C [label="Task 3\n✓ Complete\nReturn links", fillcolor="#1a2a1a", color="#00ff66"]
+        }
+    }
+
+    // Tokio Runtime
+    subgraph cluster_runtime {
+        label="Tokio Runtime"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        EXECUTOR [label="Async Executor\n(Single-threaded)", fillcolor="#1a1f3a", color="#00ffff"]
+        WAKER [label="Waker System\n(Poll/Notify)", fillcolor="#1a1f3a", color="#00ffff"]
+        IO_DRIVER [label="I/O Driver\n(epoll/kqueue)", fillcolor="#1a1f3a", color="#00ffff"]
+    }
+
+    // Key concepts
+    subgraph cluster_concepts {
+        label="Key Async Concepts"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        FUTURE [label="Future Trait\nPoll → Ready/Pending", fillcolor="#2a1a2a", color="#ff00ff"]
+        AWAIT [label=".await Keyword\nYield control", fillcolor="#2a1a2a", color="#ff00ff"]
+        SPAWN [label="tokio::spawn\nSchedule task", fillcolor="#2a1a2a", color="#ff00ff"]
+    }
+
+    // Advantages
+    subgraph cluster_benefits {
+        label="Concurrency Advantages"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        B1 [label="✓ Low memory overhead\n(vs OS threads)", fillcolor="#1a2a1a", color="#00ff66"]
+        B2 [label="✓ Context switching\n(not OS-managed)", fillcolor="#1a2a1a", color="#00ff66"]
+        B3 [label="✓ Lock-free where possible\n(no mutex overhead)", fillcolor="#1a2a1a", color="#00ff66"]
+    }
+
+    // Connections
+    T1A -> T2A
+    T1B -> T2B
+    T1C -> T2C
+
+    T2A -> T3A
+    T2B -> T3B
+    T2C -> T3C
+
+    T3A -> T4A
+    T3B -> T4B
+    T3C -> T4C
+
+    EXECUTOR -> WAKER [label="poll tasks"]
+    WAKER -> IO_DRIVER [label="wait for I/O"]
+    IO_DRIVER -> EXECUTOR [label="I/O ready"]
+
+    T1A -> SPAWN [style=dashed]
+    T2A -> AWAIT [style=dashed]
+    T3A -> FUTURE [style=dashed]
+}

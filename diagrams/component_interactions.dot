@@ -1,0 +1,92 @@
+digraph ComponentInteractions {
+    bgcolor="#0a0e27"
+    color="#00ff00"
+
+    node [shape=box, style="filled,rounded", fontname="Courier", fontsize=9,
+          fontcolor="#ffffff", fillcolor="#1a1f3a", color="#00ff9f", penwidth=2]
+    edge [color="#ff00ff", fontcolor="#00ffff", penwidth=2, arrowsize=1.3]
+
+    label="Component Interaction Matrix\nData Exchange & Dependencies"
+    labelloc="t"
+    fontsize=14
+    fontcolor="#00ffff"
+
+    // Main Components
+    MAIN [label="main.rs\nOrchestrator", fillcolor="#1a3030", color="#00ffff"]
+
+    HTTP [label="http_client.rs\nAsync HTTP", fillcolor="#2a1a1a", color="#ff0066"]
+    PARSER [label="html_parser.rs\nDOM Parsing", fillcolor="#2a1a1a", color="#ff0066"]
+    VALIDATOR [label="pdf_validator.rs\nPDF Check", fillcolor="#2a1a1a", color="#ff0066"]
+
+    MODELS [label="models.rs\nData Types", fillcolor="#1a2a1a", color="#00ff66"]
+    CONFIG [label="config.rs\nSettings", fillcolor="#1a2a1a", color="#00ff66"]
+    LOGGER [label="logger.rs\nLogging", fillcolor="#1a2a1a", color="#00ff66"]
+
+    OUTPUT [label="output.rs\nJSON Write", fillcolor="#2a1a2a", color="#ff00ff"]
+
+    // Main coordinates
+    MAIN -> HTTP [label="async fetch\nURL", color="#00ff00"]
+    HTTP -> MAIN [label="Response\nHTTPData", color="#00ff00"]
+
+    MAIN -> PARSER [label="html content", color="#00ff00"]
+    PARSER -> MAIN [label="links\nURLVec", color="#00ff00"]
+
+    MAIN -> VALIDATOR [label="PDF URLs", color="#00ff00"]
+    VALIDATOR -> MAIN [label="validation\nresults", color="#00ff00"]
+
+    MAIN -> OUTPUT [label="results", color="#00ff00"]
+    OUTPUT -> MAIN [label="file path", color="#00ff00"]
+
+    // Data type dependencies
+    HTTP -> MODELS [label="uses:\nHTTPData", style=dashed, color="#ffff00"]
+    PARSER -> MODELS [label="uses:\nLink", style=dashed, color="#ffff00"]
+    VALIDATOR -> MODELS [label="uses:\nPDFMetadata", style=dashed, color="#ffff00"]
+    OUTPUT -> MODELS [label="uses:\nCrawlResult", style=dashed, color="#ffff00"]
+
+    // Config usage
+    HTTP -> CONFIG [label="timeout,\nheaders", style=dotted, color="#ff00ff"]
+    PARSER -> CONFIG [label="depth limit,\npatterns", style=dotted, color="#ff00ff"]
+    VALIDATOR -> CONFIG [label="validation\noptions", style=dotted, color="#ff00ff"]
+
+    // Logging usage
+    HTTP -> LOGGER [label="log requests", style=dotted, color="#00ffff"]
+    PARSER -> LOGGER [label="log links", style=dotted, color="#00ffff"]
+    VALIDATOR -> LOGGER [label="log errors", style=dotted, color="#00ffff"]
+    MAIN -> LOGGER [label="log flow", style=dotted, color="#00ffff"]
+
+    // Cross-component
+    PARSER -> HTTP [label="extract URLs\nfor crawling", color="#ff00ff"]
+    VALIDATOR -> HTTP [label="HEAD request\nverify", color="#ff00ff"]
+
+    // Legend
+    subgraph cluster_legend {
+        label="Connection Types"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        L1 [label="Main flow", color="#00ff00"]
+        L2 [label="Type dependency", style=dashed, color="#ffff00"]
+        L3 [label="Config usage", style=dotted, color="#ff00ff"]
+        L4 [label="Cross-module", color="#ff00ff"]
+
+        L1 -> L1 [color="#00ff00"]
+        L2 -> L2 [style=dashed, color="#ffff00"]
+        L3 -> L3 [style=dotted, color="#ff00ff"]
+        L4 -> L4 [color="#ff00ff"]
+    }
+
+    // Responsibilities
+    subgraph cluster_resp {
+        label="Module Responsibilities"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        R1 [label="http_client\n• Connection pooling\n• Request retries\n• Response streaming", fillcolor="#2a1a1a", color="#ff0066"]
+        R2 [label="html_parser\n• CSS selectors\n• Link extraction\n• URL validation", fillcolor="#2a1a1a", color="#ff0066"]
+        R3 [label="pdf_validator\n• Format checking\n• Header parsing\n• Metadata extract", fillcolor="#2a1a1a", color="#ff0066"]
+    }
+}
