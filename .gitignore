@@ -35,8 +35,8 @@ src/crawler/crawler_impl.rs:991:10
 
 # Downloaded PDFs & local output directories
 *.pdf
-downloaded_pdfs/
-download/
+/downloaded_pdfs/
+/download/
 pdf_downloaderv2/downloads/
-results/
+/results/
 pdfs.json.tmp

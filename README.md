@@ -74,7 +74,36 @@ See [`diagrams/README.md`](diagrams/README.md) for all 9 Graphviz `.dot`, `.png`
 - **HTTP Client Tuning**:
   - Rustls with ALPN (HTTP/2 & HTTP/1.1), `gzip`/`brotli`/`deflate`, `tcp_nodelay`, `connect_timeout` + `read_timeout`, and pre-parsed `HeaderValue` User-Agent rotation.
 
-## Quick Start
+## Easy Linux Install (Single `curl` Command)
+
+Install `pdf_crawler` directly to `~/.local/bin` (or `/usr/local/bin` when run as root) with a single command on Linux (Ubuntu, Debian, Fedora, Arch, Alpine, etc.):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/danindiana/pdf-crawler/master/install.sh | bash
+```
+
+**What the installer does:**
+- Checks for a prebuilt release binary for your CPU architecture (`x86_64`, `aarch64`, etc.), or builds automatically from source in release mode with `--features fast` (automatic Linux `NOFILE` limit tuning).
+- Automatically installs the minimal Rust toolchain via `rustup` if `cargo` is not already present (no `git` required).
+- Installs the compiled `pdf_crawler` binary into `~/.local/bin` (or `INSTALL_DIR`) and checks your `$PATH`.
+
+<details>
+<summary><strong>Custom Install Options &amp; Uninstall</strong></summary>
+
+```bash
+# Install system-wide to /usr/local/bin
+curl -fsSL https://raw.githubusercontent.com/danindiana/pdf-crawler/master/install.sh | sudo INSTALL_DIR=/usr/local/bin bash
+
+# Install a specific branch or tag without extra features
+curl -fsSL https://raw.githubusercontent.com/danindiana/pdf-crawler/master/install.sh | PDF_CRAWLER_REF=master PDF_CRAWLER_FEATURES="" bash
+
+# Uninstall
+curl -fsSL https://raw.githubusercontent.com/danindiana/pdf-crawler/master/install.sh | bash -s -- --uninstall
+```
+
+</details>
+
+## Quick Start (Build Manually)
 
 ```bash
 # Build the workspace in release mode
