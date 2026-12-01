@@ -164,6 +164,70 @@ Each component box details its core responsibilities and dependencies.
 
 ---
 
+### 6. **Modular Workspace Architecture** (`modular_architecture.dot`)
+
+**Purpose:** Zero-duplication crate layout after the performance refactoring across `pdf_downloader_rs` and `pdf_downloaderv2`.
+
+**Highlights:**
+- Shows all workspace binaries (`pdf_crawler`, `pdf_crawler_old`, `pdf_downloader` v2)
+- Maps canonical shared modules (`state`, `pdf`, `utils`, `config`, `network`, `download`)
+- Highlights hot-path optimizations (zero-copy `Cow` HTML sanitization, 256KB `BufWriter`, `FxDashMap`/`FxDashSet`, `Arc<InternalConfig>`)
+
+**View:**
+- PNG: `modular_architecture.png`
+- SVG: `modular_architecture.svg`
+
+---
+
+### 7. **Zero-Allocation PDF Detection Pipeline** (`pdf_detection_pipeline.dot`)
+
+**Purpose:** Decision flowchart showing how discovered URLs are classified with minimal network round-trips.
+
+**Stages:**
+1. **Static Asset Filter** → Immediately skips `.png`, `.jpg`, `.css`, `.js`, `.svg`, `.woff2`, etc. (0 RTT)
+2. **Visited Deduplication** → Zero-alloc `FxDashSet<u64>` with `#fragment` stripping
+3. **Fast PDF URL Match** → Zero-regex ASCII `.pdf` / `/pdf/` / `format=pdf` detection (0 RTT)
+4. **Single-GET Recursion** → Same-host pages within `max_depth` fetched once for both HTML & dynamic PDFs
+5. **Bounded Range Probe** → Streams `<= header_probe_bytes` via `resp.chunk()` with instant `Content-Type` short-circuiting
+
+**View:**
+- PNG: `pdf_detection_pipeline.png`
+- SVG: `pdf_detection_pipeline.svg`
+
+---
+
+### 8. **Bounded Concurrency & Zero-Delay Shutdown** (`concurrency_lifecycle.dot`)
+
+**Purpose:** Concurrency control, backpressure, and deterministic completion lifecycle.
+
+**Highlights:**
+- Dedicated `crawl_semaphore`, `check_semaphore`, and `buffer_unordered(concurrent_downloads)` stream
+- Deadlock-free `mpsc::unbounded_channel` paired with `in_flight: AtomicUsize` + `InFlightGuard` + `Notify` (<10µs shutdown vs. legacy 90s idle hang)
+- Graceful Ctrl+C `CancellationToken` integration
+
+**View:**
+- PNG: `concurrency_lifecycle.png`
+- SVG: `concurrency_lifecycle.svg`
+
+---
+
+### 9. **Performance Refactoring Comparison** (`performance_refactor_comparison.dot`)
+
+**Purpose:** Side-by-side Before vs. After benchmark visualization from session `1796082686_performance_refactor_20261130`.
+
+**Measured Gains:**
+- Recursive E2E Crawl: `>105,000 ms` → `85.86 ms` (`>1,222×` faster, `-89.1%` HTTP requests, `-72.3%` bytes)
+- Single-Page E2E Crawl: `108.49 ms` → `7.57 ms` (`14.3×` faster)
+- `PDFValidator`: `401.11 ms` → `6.91 ms` (`58.0×` faster)
+- `LinkExtractor`: `158.37 ms` → `77.98 ms` (`2.03×` faster)
+- `sanitize_filename`: `58.34 ms` → `18.60 ms` (`3.14×` faster)
+
+**View:**
+- PNG: `performance_refactor_comparison.png`
+- SVG: `performance_refactor_comparison.svg`
+
+---
+
 ## 🎨 Color Scheme Reference
 
 ### Neon Dark Theme

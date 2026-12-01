@@ -1,0 +1,85 @@
+digraph ConcurrencyLifecycle {
+    // Dark background with neon colors
+    bgcolor="#0a0e27"
+    color="#00ff00"
+    rankdir=LR
+    nodesep=0.5
+    ranksep=0.65
+
+    node [shape=box, style="rounded,filled", fontname="Courier", fontsize=10,
+          fontcolor="#ffffff", fillcolor="#1a1f3a", color="#00ff9f", penwidth=2]
+    edge [color="#00ff00", fontcolor="#00ff9f", fontname="Courier", fontsize=9, penwidth=1.8]
+
+    label="Bounded Concurrency & Zero-Delay Deterministic Shutdown Model\nEliminates 90s Idle Hang, Task Explosions & Channel Deadlocks"
+    labelloc="t"
+    fontsize=15
+    fontcolor="#00ffff"
+
+    subgraph cluster_signals {
+        label="Shutdown & Telemetry"
+        fontcolor="#ffff00"
+        color="#ff00ff"
+        style=filled
+        fillcolor="#0f1430"
+
+        SIGINT [label="Ctrl+C Signal Task\ntokio::signal::ctrl_c()\n-> CancellationToken", fillcolor="#2a1a2a", color="#ff00ff"]
+        MON    [label="Monitoring Task (2s tick)\nReads Cache-Padded\n64-bit PackedCounters", fillcolor="#1a2540", color="#ff00ff"]
+    }
+
+    subgraph cluster_coord {
+        label="Recursive Crawl Coordinator"
+        fontcolor="#ffff00"
+        color="#00ffff"
+        style=filled
+        fillcolor="#0f1430"
+
+        QUEUE    [label="Deadlock-Free Crawl Queue\nmpsc::unbounded_channel<CrawlTask>\n(Deduped by FxDashSet<u64>)", fillcolor="#1a2a1a", color="#00ff66"]
+        SELECT   [label="tokio::select! (biased)\n1. shutdown_token.cancelled()\n2. crawl_rx.recv()\n3. done_notify.notified()\nExit instant: in_flight==0 && empty", fillcolor="#1a3030", color="#00ffff"]
+        INFLIGHT [label="in_flight: AtomicUsize\n+ Notify (done_notify)\n• +1 before send()\n• -1 on InFlightGuard::drop()\n• notify_one() on 1 -> 0", fillcolor="#1a2a1a", color="#00ff66"]
+    }
+
+    subgraph cluster_workers {
+        label="Bounded Worker Pools"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        CSEM    [label="crawl_semaphore\n(concurrent_crawls)", shape=octagon, fillcolor="#2a1a1a", color="#ffff00"]
+        WORKERS [label="Crawl Workers\n• Hold OwnedSemaphorePermit\n• Hold InFlightGuard (panic-safe)\n• FxDashMap per-host RateLimiter\n• spawn_blocking HTML parse", fillcolor="#2a1a1a", color="#ff0066"]
+
+        PSEM    [label="check_semaphore\n(concurrent_checks)", shape=octagon, fillcolor="#2a1a1a", color="#ffff00"]
+        PROBERS [label="Bounded Probe Stream\nstream::iter().buffer_unordered()\nBounded Range <= 4KB", fillcolor="#2a1a1a", color="#ff0066"]
+    }
+
+    subgraph cluster_downloads {
+        label="Isolated Download Pipeline"
+        fontcolor="#ffff00"
+        color="#00ff66"
+        style=filled
+        fillcolor="#0f1430"
+
+        PDF_CH [label="Bounded PDF Channel\nmpsc::channel<Url>\n(matched inc/dec queued)", fillcolor="#1a2a1a", color="#00ff66"]
+        DL_STR [label="Download Stream\nReceiverStream\n.buffer_unordered(concurrent_downloads)\n• 256KB BufWriter\n• Atomic .part -> .pdf rename", fillcolor="#1a3030", color="#00ffff"]
+        DISK   [label="Download Directory\n(Validated PDFs)", shape=cylinder, fillcolor="#1a2540", color="#00ffff"]
+    }
+
+    SIGINT -> SELECT [label="cancel()", color="#ff00ff"]
+    QUEUE -> SELECT [label="recv()"]
+    INFLIGHT -> SELECT [label="0 in-flight\n(<10µs exit!)", color="#ffff00"]
+
+    SELECT -> CSEM [label="acquire_owned"]
+    CSEM -> WORKERS [label="spawn task"]
+
+    WORKERS -> QUEUE [label="new child tasks\n(in_flight +1)", color="#00ffff"]
+    WORKERS -> INFLIGHT [label="InFlightGuard::drop\n(in_flight -1)", color="#ffff00"]
+    WORKERS -> PSEM [label="external/leaf hints"]
+    PSEM -> PROBERS
+    PROBERS -> PDF_CH [label="PdfKind::Yes"]
+    WORKERS -> PDF_CH [label="fast .pdf URLs"]
+    WORKERS -> DISK [label="direct PDF on GET", style=dashed, color="#00ff66"]
+
+    PDF_CH -> DL_STR [label="stream"]
+    DL_STR -> DISK [label="atomic rename"]
+    MON -> INFLIGHT [style=dotted, color="#ff00ff", label="metrics"]
+}

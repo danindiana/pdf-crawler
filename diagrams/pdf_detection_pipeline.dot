@@ -1,0 +1,63 @@
+digraph PdfDetectionPipeline {
+    // Dark background with neon colors
+    bgcolor="#0a0e27"
+    color="#00ff00"
+    rankdir=TB
+    nodesep=0.45
+    ranksep=0.55
+
+    node [shape=box, style="rounded,filled", fontname="Courier", fontsize=10,
+          fontcolor="#ffffff", fillcolor="#1a1f3a", color="#00ff9f", penwidth=2]
+    edge [color="#00ff00", fontcolor="#ffff00", fontname="Courier", fontsize=9, penwidth=1.8]
+
+    label="Zero-Allocation PDF Detection & Bounded Probing Pipeline\nEliminates Wasted Range Requests & Full-Body Buffering"
+    labelloc="t"
+    fontsize=15
+    fontcolor="#00ffff"
+
+    START [label="Discovered URL + Anchor Hint\n(Fragment stripped & normalized)", shape=ellipse, fillcolor="#1a2540", color="#ff00ff"]
+
+    S1 [label="Stage 1: Static Asset Filter\nis_definitely_non_pdf_asset()\n(.png .jpg .css .js .svg .woff2 .mp4 ...)\n[0 Network RTT | 0 Alloc]", shape=diamond, fillcolor="#2a1a1a", color="#ff0066"]
+    SKIP [label="SKIP IMMEDIATELY\n0 HTTP Requests\n0 Bytes Transferred", fillcolor="#2a1a1a", color="#ff0066"]
+
+    S2 [label="Stage 2: Visited Deduplication\nFxDashSet<u64>::insert(hash_url_normalized)\n[Zero-Alloc Stack Lowercase FxHash]", shape=diamond, fillcolor="#1a2a1a", color="#00ff66"]
+    DUP [label="ALREADY SEEN\nDrop Duplicate", fillcolor="#1a1f3a", color="#8888aa"]
+
+    S3 [label="Stage 3: Fast PDF URL Match\nis_pdf_url_fast()\n(.pdf suffix | /pdf/ | format=pdf)\n[0 Network RTT | 0 Regex]", shape=diamond, fillcolor="#1a3030", color="#00ffff"]
+    ENQ_PDF [label="Enqueue to PDF Download Channel\n(pdf_tx -> 256KB BufWriter Pipeline)", fillcolor="#1a2a1a", color="#00ff66"]
+
+    S4 [label="Stage 4: Same-Host Within max_depth?\n(Recursive Crawl Mode)", shape=diamond, fillcolor="#1a3030", color="#00ffff"]
+    SINGLE_GET [label="Direct Enqueue to Crawl Queue\nfetch_page_or_pdf() — 1 HTTP GET!\n• If PDF Content-Type -> save_pdf_response()\n• If text/html -> parse links (10MB cap)\n• Else -> drop body immediately", fillcolor="#1a3030", color="#00ffff"]
+
+    S5 [label="Stage 5: External / Leaf PDF Hint?\n(has_pdf_anchor_hint || has_pdf_url_clue\nor Single-Page Mode)", shape=diamond, fillcolor="#2a1a2a", color="#ff00ff"]
+    IGNORE [label="Ignore Non-PDF Leaf", fillcolor="#1a1f3a", color="#8888aa"]
+
+    CACHE [label="Moka Cache Lookup\nCache<u64, PdfKind>", shape=diamond, fillcolor="#1a2a1a", color="#00ff66"]
+
+    PROBE [label="Stage 6: Bounded Range Probe\nGET Range: bytes=0-(N-1)\nBounded by check_semaphore + RateLimiter\n1. Check Content-Type -> instant Yes/No\n2. Check Content-Disposition -> instant Yes\n3. Stream <= N bytes via resp.chunk()\n   (NEVER resp.bytes() on 200 OK!)\n4. PDFValidator::validate_header() [0 Alloc]", fillcolor="#2a1a2a", color="#ff00ff"]
+
+    DECISION [label="PdfKind == Yes?", shape=diamond, fillcolor="#1a3030", color="#00ffff"]
+
+    START -> S1
+    S1 -> SKIP [label="static asset", color="#ff0066"]
+    S1 -> S2   [label="candidate"]
+
+    S2 -> DUP  [label="seen", color="#8888aa"]
+    S2 -> S3   [label="new URL"]
+
+    S3 -> ENQ_PDF [label="yes (0 RTT!)", color="#00ff66"]
+    S3 -> S4      [label="no"]
+
+    S4 -> SINGLE_GET [label="yes (no double GET!)", color="#00ffff"]
+    S4 -> S5         [label="no"]
+
+    S5 -> IGNORE [label="no hint", color="#8888aa"]
+    S5 -> CACHE  [label="probe"]
+
+    CACHE -> DECISION [label="hit", color="#00ff66"]
+    CACHE -> PROBE    [label="miss"]
+    PROBE -> DECISION
+
+    DECISION -> ENQ_PDF [label="Yes", color="#00ff66"]
+    DECISION -> IGNORE  [label="No", color="#ff0066"]
+}

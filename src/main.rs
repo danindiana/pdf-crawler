@@ -1,112 +1,112 @@
-mod crawler;
-mod http_client;
-mod html_parser;
-mod models;
-mod pdf_validator;
+// Minimal modular main to drive the library
+use anyhow::Result;
+use mimalloc::MiMalloc;
+use std::time::Instant;
 
-use anyhow::{anyhow, Result};
-use crawler::Crawler;
-use log::info;
-use models::CrawlerConfig;
-use std::env;
-use std::fs;
+// Use mimalloc as the global allocator
+#[global_allocator]
+static GLOBAL: MiMalloc = MiMalloc;
+
+use pdf_downloader_rs::{CrawlerConfig, ParallelPDFCrawler};
+use pdf_downloader_rs::utils::read_user_input;
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    env_logger::Builder::from_default_env()
-        .filter_level(log::LevelFilter::Info)
-        .init();
-
-    info!("PDF Crawler initialized with Rust 1.85+");
-    println!("🕷️  PDF Crawler - High-performance async PDF discovery");
-    println!("📊 Async runtime: Tokio (1.x)");
-    println!("🔗 HTTP client: Reqwest (0.13)");
-    println!("📝 Serialization: Serde (1.0)\n");
-
-    let args: Vec<String> = env::args().collect();
-
-    if args.len() < 2 {
-        print_usage(&args[0]);
-        return Err(anyhow!("URL argument required"));
+    println!("=== MODULARIZED PDF CRAWLER V5.0 WITH ENHANCED TELEMETRY ===");
+    println!("📊 System: {}", std::env::consts::OS);
+    if let Ok(hostname) = std::env::var("HOSTNAME") {
+        println!("🖥️ Host: {}", hostname);
     }
+    println!("⏰ Started at: {}", chrono::Local::now());
 
-    let url = &args[1];
-    let max_depth = args
-        .get(2)
-        .and_then(|d| d.parse::<usize>().ok())
-        .unwrap_or(3);
-    let verify = !args.contains(&"--no-verify".to_string());
+    let target_url = read_user_input("Enter target URL: ").await?;
+    let recursive_input = read_user_input("Recursive search? (y/n): ").await?;
+    let recursive = recursive_input.eq_ignore_ascii_case("y");
 
-    let config = CrawlerConfig {
-        start_url: url.to_string(),
-        max_depth,
-        verify_pdfs: verify,
-        concurrent_requests: 5,
-        timeout_secs: 30,
-        user_agent: "pdf-crawler-ws/0.1.0 (https://github.com/danindiana/pdf-crawler)"
-            .to_string(),
+    let max_depth = if recursive {
+        read_user_input("Max depth (or Enter for default): ")
+            .await?
+            .parse()
+            .ok()
+    } else {
+        None
     };
 
-    println!("Configuration:");
-    println!("  Start URL: {}", config.start_url);
-    println!("  Max Depth: {}", config.max_depth);
-    println!("  Verify PDFs: {}", config.verify_pdfs);
-    println!("  Timeout: {}s\n", config.timeout_secs);
+    let mut config = CrawlerConfig::default();
 
-    let crawler = Crawler::new(config).await?;
-    let result = crawler.crawl().await?;
-
-    println!("\n═══════════════════════════════════════════════");
-    println!("CRAWL RESULTS");
-    println!("═══════════════════════════════════════════════\n");
-    println!("Pages Crawled: {}", result.metadata.total_pages_crawled);
-    println!("PDFs Found: {}", result.metadata.total_pdfs_found);
-    println!("Verified PDFs: {}", result.metadata.verified_pdfs);
-    println!("Failed Verifications: {}", result.metadata.failed_verifications);
-
-    if !result.pdfs.is_empty() {
-        println!("\n📄 PDF Documents Discovered:\n");
-        for (idx, pdf) in result.pdfs.iter().enumerate() {
-            println!("{}. {}", idx + 1, pdf.url);
-            if let Some(title) = &pdf.title {
-                println!("   Title: {}", title);
-            }
-            if let Some(size) = pdf.size_bytes {
-                println!("   Size: {} bytes", size);
-            }
-            if !pdf.verified {
-                if let Some(error) = &pdf.error {
-                    println!("   Status: ❌ Error - {}", error);
-                } else {
-                    println!("   Status: ⚠️  Not verified");
-                }
-            } else {
-                println!("   Status: ✅ Verified");
-            }
-            println!("   Found on: {}", pdf.discovered_on_page);
-            println!();
-        }
-    } else {
-        println!("\n❌ No PDFs discovered during crawl");
+    #[cfg(feature = "fast")]
+    {
+        let _ = rlimit::Resource::NOFILE.set(100000, 100000);
     }
 
-    // Save results to JSON
-    let output_file = "crawl_results.json";
-    let json = serde_json::to_string_pretty(&result)?;
-    fs::write(output_file, json)?;
-    println!("✅ Results saved to: {}\n", output_file);
+    config.header_probe_bytes = 4096;
+
+    // Pass the config to the crawler
+    let crawler = ParallelPDFCrawler::new(config).await?;
+    let start_time = Instant::now();
+
+    match crawler
+        .crawl_and_download(&target_url, recursive, max_depth)
+        .await
+    {
+        Ok(count) => {
+            let elapsed = start_time.elapsed();
+            if elapsed.as_secs_f64() > 0.0 {
+                let rate = count as f64 / elapsed.as_secs_f64();
+                println!(
+                    "\n✅ Success! Downloaded {} PDFs in {:.2?} ({:.2} PDFs/sec)",
+                    count, elapsed, rate
+                );
+                
+                // Print detailed statistics
+                println!("\n📊 PERFORMANCE METRICS:");
+                println!("   ⏱️  Total runtime: {:.2} seconds", elapsed.as_secs_f64());
+                println!("   📄 PDFs found: {}", count);
+                println!("   🚀 Average download rate: {:.2} PDFs/sec", rate);
+                println!("   ⏰ Average time per PDF: {:.2} seconds/PDF", 
+                    if count > 0 { elapsed.as_secs_f64() / count as f64 } else { 0.0 });
+                println!("   📆 Finished at: {}", chrono::Local::now());
+            } else {
+                println!("\n✅ Success! Downloaded {} PDFs in {:.2?}", count, elapsed);
+            }
+        }
+        Err(e) => {
+            eprintln!("\n❌ ERROR: Crawl failed: {}", e);
+            println!("\n🔍 DIAGNOSTIC INFORMATION:");
+            
+            let mut cause_chain = vec![e.to_string()];
+            for cause in e.chain().skip(1) {
+                cause_chain.push(cause.to_string());
+            }
+            
+            for (i, cause) in cause_chain.iter().enumerate() {
+                if i == 0 {
+                    println!("   📌 Root cause: {}", cause);
+                } else {
+                    println!("   ⤷ Caused by: {}", cause);
+                }
+            }
+            
+            // Show runtime information
+            let elapsed = start_time.elapsed();
+            println!("\n⏱️  Runtime before failure: {:.2?}", elapsed);
+            
+            // Network-related suggestions
+            if cause_chain.iter().any(|c| c.contains("timeout") || c.contains("timed out")) {
+                println!("\n💡 SUGGESTIONS:");
+                println!("   • The connection timed out. Check your network connection.");
+                println!("   • Try increasing the timeout settings in your crawler configuration.");
+                println!("   • The target server might be rate limiting your requests.");
+            } else if cause_chain.iter().any(|c| c.contains("connection") || c.contains("refused") || c.contains("unreachable")) {
+                println!("\n💡 SUGGESTIONS:");
+                println!("   • Connection issues detected. Check that the target URL is accessible.");
+                println!("   • Verify your network connection and proxy settings if applicable.");
+                println!("   • The target server might be blocking web crawler access.");
+            }
+            
+            println!("\n📆 Failed at: {}", chrono::Local::now());
+        }
+    }
 
     Ok(())
-}
-
-fn print_usage(program: &str) {
-    println!("Usage: {} <URL> [MAX_DEPTH] [--no-verify]", program);
-    println!("\nArguments:");
-    println!("  URL        Starting URL to crawl (required)");
-    println!("  MAX_DEPTH  Maximum crawl depth (default: 3)");
-    println!("  --no-verify  Skip PDF verification (optional)");
-    println!("\nExamples:");
-    println!("  {} https://example.com", program);
-    println!("  {} https://example.com 5", program);
-    println!("  {} https://example.com 3 --no-verify", program);
 }

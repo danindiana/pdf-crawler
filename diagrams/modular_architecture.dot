@@ -1,0 +1,87 @@
+digraph ModularArchitecture {
+    // Dark background with neon theme matching project diagrams
+    bgcolor="#0a0e27"
+    color="#00ff00"
+    rankdir=TB
+    splines=polyline
+    nodesep=0.5
+    ranksep=0.65
+
+    node [shape=box, style="rounded,filled", fontname="Courier", fontsize=10,
+          fontcolor="#ffffff", fillcolor="#1a1f3a", color="#00ff9f", penwidth=2]
+    edge [color="#00ff00", fontcolor="#00ff9f", fontname="Courier", fontsize=9, penwidth=1.8]
+
+    label="PDF Crawler — Refactored Modular Workspace Architecture\nZero-Duplication Crate Layout & Hot-Path Components"
+    labelloc="t"
+    fontsize=15
+    fontcolor="#00ffff"
+
+    subgraph cluster_bins {
+        label="Workspace Binaries"
+        fontcolor="#ffff00"
+        color="#00ffff"
+        style=filled
+        fillcolor="#0f1430"
+
+        BIN_MOD [label="pdf_crawler\n(src/main_modular.rs)\n• MiMalloc global allocator\n• Optional rlimit (fast feature)", fillcolor="#1a2540", color="#ff00ff"]
+        BIN_OLD [label="pdf_crawler_old\n(src/main.rs)\n• Enhanced telemetry CLI\n• Root-cause diagnostics", fillcolor="#1a2540", color="#ff00ff"]
+        BIN_V2  [label="pdf_downloader (v2)\n(pdf_downloaderv2/src/main.rs)\n• Active-worker Notify pool\n• Decoupled JoinSet downloads", fillcolor="#1a2540", color="#ff00ff"]
+    }
+
+    subgraph cluster_crawler {
+        label="Crawler Core (src/crawler/)"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        CRAWLER [label="ParallelPDFCrawler\n(crawler_impl.rs)\n• Arc<InternalConfig>\n• Single-GET fetch_page_or_pdf\n• Deterministic Notify shutdown\n• CancellationToken (Ctrl+C)", fillcolor="#1a3030", color="#00ffff"]
+        PARSER  [label="LinkExtractor\n(html_parser.rs)\n• Zero-copy Cow sanitize_html\n• Local FxHashSet href dedup\n• Fragment stripping (#...)\n• Zero-alloc anchor hints", fillcolor="#2a1a1a", color="#ff0066"]
+        DETECTOR [label="PDFDetector\n(pdf_detector.rs)\n• Fast ASCII URL heuristics\n• Static asset skip list\n• Bounded streaming Range probe", fillcolor="#2a1a1a", color="#ff0066"]
+    }
+
+    subgraph cluster_io {
+        label="Network & Download I/O"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        NET [label="HTTP Client Builder\n(src/network/client.rs)\n• Rustls + ALPN (HTTP/2 & 1.1)\n• Gzip / Brotli / Deflate\n• connect + read timeouts\n• TCP_NODELAY + keepalive", fillcolor="#1a3030", color="#00ffff"]
+        DL  [label="Download Pipeline\n(src/download/mod.rs)\n• Single-RTT GET (no pre-HEAD)\n• 256KB BufWriter\n• In-memory RollingTail %%EOF\n• Atomic .part -> .pdf rename", fillcolor="#2a1a2a", color="#ff00ff"]
+    }
+
+    subgraph cluster_shared {
+        label="Canonical Shared Modules"
+        fontcolor="#ffff00"
+        color="#00ff00"
+        style=filled
+        fillcolor="#0f1430"
+
+        STATE [label="Shared State & Counters\n(src/state/mod.rs)\n• FxDashSet<u64> visited_urls\n• FxDashMap rate limiters\n• Cache-padded 64-bit atomics\n• Zero-alloc hash_url_normalized", fillcolor="#1a2a1a", color="#00ff66"]
+        PDF   [label="Canonical PDF & Validator\n(src/pdf/mod.rs + validator.rs)\n• Zero-alloc 1KB header/HTML check\n• is_pdf_url_fast / asset filter\n• ASCII Content-Type classifiers", fillcolor="#1a2a1a", color="#00ff66"]
+        UTILS [label="Utilities & UA Rotator\n(src/utils/)\n• Single-pass sanitize_filename\n• Pre-parsed HeaderValue UA pool\n• spawn_blocking user input", fillcolor="#1a2a1a", color="#00ff66"]
+        CFG   [label="CrawlerConfig\n(src/config/mod.rs)\n• Concurrency & timeouts\n• Rate limit & max PDF size", fillcolor="#1a2540", color="#ff00ff"]
+    }
+
+    BIN_MOD -> CRAWLER [label="configure & run"]
+    BIN_OLD -> CRAWLER [label="configure & run"]
+    BIN_MOD -> CFG
+    BIN_OLD -> CFG
+
+    CRAWLER -> PARSER   [label="spawn_blocking"]
+    CRAWLER -> DETECTOR [label="bounded probe"]
+    CRAWLER -> NET      [label="build client"]
+    CRAWLER -> DL       [label="stream / save"]
+    CRAWLER -> STATE    [label="dedup & stats"]
+    CRAWLER -> UTILS    [label="UA HeaderValue"]
+
+    PARSER   -> PDF     [label="anchor hints"]
+    PARSER   -> STATE   [label="URL hash"]
+    DETECTOR -> PDF     [label="fast checks"]
+    DL       -> PDF     [label="header & EOF"]
+    DL       -> UTILS   [label="safe filename"]
+    NET      -> CFG     [label="pool tuning"]
+
+    BIN_V2 -> PDF [style=dashed, color="#00ffff", label="workspace sibling"]
+}

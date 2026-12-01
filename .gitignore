@@ -1,10 +1,13 @@
-# Rust
+# Rust build artifacts
 /target/
+target/
 Cargo.lock
 **/*.rs.bk
 *.pdb
+*.rlib
+*.rmeta
 
-# IDE
+# IDE & OS
 .vscode/
 .idea/
 *.swp
@@ -12,17 +15,28 @@ Cargo.lock
 *~
 .DS_Store
 
-# Temporary files
+# Temporary & backup files
 *.tmp
 *.log
 *.bak
+*.patch
+*.zip
+backups/
+_refactor_backup/
+claude_improv/
+Cargo_gemini.toml
 
-# Project-specific
-pdfs.json.tmp
+# Stray local scratch files inside src/
+src/*.py
+src/lan.mmd
+src/optimized_download.rs
+src/downloaded_pdfs/
+src/crawler/crawler_impl.rs:991:10
+
+# Downloaded PDFs & local output directories
 *.pdf
+downloaded_pdfs/
 download/
+pdf_downloaderv2/downloads/
 results/
-
-# Build artifacts
-*.rlib
-*.rmeta
+pdfs.json.tmp

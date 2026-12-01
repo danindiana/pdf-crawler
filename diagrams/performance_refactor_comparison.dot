@@ -1,0 +1,51 @@
+digraph PerformanceRefactorComparison {
+    // Dark background with neon colors
+    bgcolor="#0a0e27"
+    color="#00ff00"
+    rankdir=LR
+    nodesep=0.45
+    ranksep=0.7
+
+    node [shape=box, style="rounded,filled", fontname="Courier", fontsize=10,
+          fontcolor="#ffffff", fillcolor="#1a1f3a", color="#00ff9f", penwidth=2]
+    edge [color="#00ff00", fontcolor="#ffff00", fontname="Courier", fontsize=9, penwidth=2]
+
+    label="Performance Refactoring Impact — Measured Release Benchmarks\nSession 1796082686_performance_refactor_20261130"
+    labelloc="t"
+    fontsize=15
+    fontcolor="#00ffff"
+
+    subgraph cluster_before {
+        label="BEFORE Refactor (Baseline Bottlenecks)"
+        fontcolor="#ff0066"
+        color="#ff0066"
+        style=filled
+        fillcolor="#1b0f1e"
+
+        B1 [label="Recursive Crawl E2E\n• >105,000 ms (TIMED OUT ~120s)\n• 275 HTTP requests (127 Range)\n• 4.77 MB transferred\n• 148 visited (fragment dupes)", fillcolor="#2a1420", color="#ff0066"]
+        B2 [label="Single-Page Crawl E2E\n• 108.49 ms (184 PDFs/sec)\n• 101 HTTP requests (80 Range)\n• 3.77 MB transferred\n• Per-file fsync() stalls", fillcolor="#2a1420", color="#ff0066"]
+        B3 [label="PDFValidator (32KB x 40k)\n• 401.11 ms (40.11 µs/iter)\n• Full-chunk UTF-8 + to_lowercase()", fillcolor="#2a1420", color="#ff0066"]
+        B4 [label="HTML LinkExtractor (500 links)\n• 158.37 ms (1.58 ms/page)\n• Unconditional String copy\n• DashMap::len() shard lock storm", fillcolor="#2a1420", color="#ff0066"]
+        B5 [label="sanitize_filename (200k)\n• 58.34 ms (291.7 ns/call)\n• Regex + extra to_lowercase()", fillcolor="#2a1420", color="#ff0066"]
+    }
+
+    subgraph cluster_after {
+        label="AFTER Refactor (Zero-Alloc & Deterministic Concurrency)"
+        fontcolor="#00ff66"
+        color="#00ff66"
+        style=filled
+        fillcolor="#0f221b"
+
+        A1 [label="Recursive Crawl E2E\n• 85.86 ms (232.9 PDFs/sec)\n• 30 HTTP requests (0 Range)\n• 1.32 MB transferred\n• 30 visited (exact graph)", fillcolor="#143022", color="#00ff66"]
+        A2 [label="Single-Page Crawl E2E\n• 7.57 ms (2,641.7 PDFs/sec)\n• 21 HTTP requests (0 Range)\n• 2.51 MB transferred\n• 256KB BufWriter + atomic rename", fillcolor="#143022", color="#00ff66"]
+        A3 [label="PDFValidator (32KB x 40k)\n• 6.91 ms (0.69 µs/iter)\n• Zero-alloc 1KB ASCII scan", fillcolor="#143022", color="#00ff66"]
+        A4 [label="HTML LinkExtractor (500 links)\n• 77.98 ms (0.78 ms/page)\n• Cow zero-copy sanitize\n• Local FxHashSet dedup", fillcolor="#143022", color="#00ff66"]
+        A5 [label="sanitize_filename (200k)\n• 18.60 ms (93.0 ns/call)\n• Single-pass non-regex filter", fillcolor="#143022", color="#00ff66"]
+    }
+
+    B1 -> A1 [label="> 1,222× faster\n-89.1% reqs\n-72.3% bytes", color="#00ffff"]
+    B2 -> A2 [label="14.3× faster\n-79.2% reqs", color="#00ffff"]
+    B3 -> A3 [label="58.0× faster", color="#00ff66"]
+    B4 -> A4 [label="2.03× faster\n+ local dedup", color="#00ff66"]
+    B5 -> A5 [label="3.14× faster", color="#00ff66"]
+}
